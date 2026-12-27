@@ -1,5 +1,5 @@
 // 앱 화면 파일만 저장해 두고(오프라인용), 동기화 요청은 건드리지 않음
-const CACHE = "my-schedule-v1";
+const CACHE = "my-schedule-v2";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", e => {
