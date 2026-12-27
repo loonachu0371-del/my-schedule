@@ -311,15 +311,27 @@ function setSync(msg, state){
 }
 function queueSync(){ clearTimeout(timer); timer = setTimeout(sync, 700); }
 
+// 구글 Apps Script 주소로 열린 경우: 연결 설정 없이 서버와 바로 동기화
+const GAS = typeof google !== "undefined" && google.script && google.script.run;
+if(GAS){ const b=$("#setBtn"); if(b) b.style.visibility="hidden"; }
+function gasSync(){
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(s => res(JSON.parse(s)))
+    .withFailureHandler(rej).syncItems(JSON.stringify(items)));
+}
+
 async function sync(){
-  if(!cfg.url || !cfg.key){ setSync("연결 안 됨 · 눌러서 연결", "err"); return; }
+  if(!GAS && (!cfg.url || !cfg.key)){ setSync("연결 안 됨 · 눌러서 연결", "err"); return; }
   if(syncing){ again = true; return; }
   if(!navigator.onLine){ setSync("오프라인", "err"); return; }
   syncing = true; setSync("동기화 중", "ing");
   try{
-    const res = await fetch(cfg.url, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body: JSON.stringify({ key:cfg.key, items }) });
-    const data = await res.json();
+    let data;
+    if(GAS) data = await gasSync();
+    else {
+      const res = await fetch(cfg.url, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify({ key:cfg.key, items }) });
+      data = await res.json();
+    }
     if(!data.ok) throw new Error(data.error);
     // 기다리는 동안 바뀐 내용은 잃지 않도록 '더 최근 것' 기준으로 합침
     const map = {};
@@ -336,7 +348,7 @@ async function sync(){
     if(again){ again = false; queueSync(); }
   }
 }
-$("#syncText").onclick = ()=> (cfg.url && cfg.key) ? sync() : $("#setBtn").click();
+$("#syncText").onclick = ()=> (GAS || (cfg.url && cfg.key)) ? sync() : $("#setBtn").click();
 window.addEventListener("online", sync);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") sync(); });
 setInterval(()=>{ if(document.visibilityState==="visible") sync(); }, 60000);
@@ -519,7 +531,7 @@ $("#cSave").onclick = ()=>{
   closeSheets(); toast("연결했어요"); sync();
 };
 
-if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
+if(!GAS && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
 resetForm(); render(); sync();
 </script>
 </body>
