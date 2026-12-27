@@ -236,12 +236,11 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
 <div class="sheet" id="setSheet">
   <div class="grab"></div>
   <h2>구글 시트 동기화</h2>
-  <p class="desc">보통은 메일로 받은 연결 링크를 한 번 열면 자동으로 채워져요. 직접 넣을 때만 쓰세요.</p>
-  <div class="field"><label>동기화 주소</label><input id="cUrl" placeholder="https://script.google.com/macros/s/.../exec"></div>
-  <div class="field"><label>비밀 키</label><input id="cKey" type="password"></div>
+  <p class="desc" id="cState"></p>
+  <div class="field"><label>연결 링크 붙여넣기</label><textarea id="cLink" placeholder="메일로 받은 연결 링크를 길게 눌러 복사한 뒤 여기에 붙여넣으세요"></textarea></div>
   <div class="btns">
     <button class="cta ghost" id="cClose" style="flex:.45">닫기</button>
-    <button class="cta" id="cSave">저장하고 동기화</button>
+    <button class="cta" id="cSave">연결하기</button>
   </div>
 </div>
 
@@ -293,16 +292,17 @@ const live = () => items.filter(i=>!i.deleted);
 
 // ---------- 구글 시트 동기화 ----------
 // 처음 한 번: 주소 뒤 #s=<웹앱주소>&k=<키> 로 열면 이 기기에 저장됨 (# 뒤는 서버로 전송되지 않음)
-(function readSetupLink(){
-  if(!location.hash.includes("k=")) return;
-  const p = new URLSearchParams(location.hash.slice(1));
-  if(p.get("s") && p.get("k")){
-    cfg = { url:p.get("s"), key:p.get("k") };
-    localStorage.setItem(CFG, JSON.stringify(cfg));
-    history.replaceState(null, "", location.pathname + location.search);
-    setTimeout(()=>toast("이 기기를 동기화에 연결했어요"), 300);
-  }
-})();
+// 주소의 키는 지우지 않음: 아이폰 '홈 화면에 추가'가 지금 주소를 그대로 가져가야 홈 화면 앱도 연결됨
+function applyLink(str){
+  const i = String(str||"").indexOf("#"); if(i<0) return false;
+  const p = new URLSearchParams(String(str).slice(i+1).trim());
+  if(!p.get("s") || !p.get("k")) return false;
+  const was = cfg.key === p.get("k");
+  cfg = { url:p.get("s"), key:p.get("k") };
+  localStorage.setItem(CFG, JSON.stringify(cfg));
+  return !was;
+}
+if(applyLink(location.href)) setTimeout(()=>toast("이 기기를 동기화에 연결했어요"), 300);
 
 let syncing = false, again = false, timer = null;
 function setSync(msg, state){
@@ -312,7 +312,7 @@ function setSync(msg, state){
 function queueSync(){ clearTimeout(timer); timer = setTimeout(sync, 700); }
 
 async function sync(){
-  if(!cfg.url || !cfg.key){ setSync("동기화 꺼짐", "err"); return; }
+  if(!cfg.url || !cfg.key){ setSync("연결 안 됨 · 눌러서 연결", "err"); return; }
   if(syncing){ again = true; return; }
   if(!navigator.onLine){ setSync("오프라인", "err"); return; }
   syncing = true; setSync("동기화 중", "ing");
@@ -336,7 +336,7 @@ async function sync(){
     if(again){ again = false; queueSync(); }
   }
 }
-$("#syncText").onclick = sync;
+$("#syncText").onclick = ()=> (cfg.url && cfg.key) ? sync() : $("#setBtn").click();
 window.addEventListener("online", sync);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") sync(); });
 setInterval(()=>{ if(document.visibilityState==="visible") sync(); }, 60000);
@@ -506,12 +506,17 @@ $("#importFile").onchange = e=>{
 };
 
 // 동기화 설정
-$("#setBtn").onclick = ()=>{ $("#cUrl").value=cfg.url||""; $("#cKey").value=cfg.key||""; openSheet("#setSheet"); };
+$("#setBtn").onclick = ()=>{
+  $("#cLink").value="";
+  $("#cState").textContent = (cfg.url && cfg.key) ? "✅ 이 기기는 연결돼 있어요. 다시 연결할 때만 링크를 넣으세요."
+    : "아직 이 기기가 연결되지 않았어요. 메일로 받은 연결 링크를 붙여넣으면 바로 연결돼요.";
+  openSheet("#setSheet");
+};
 $("#cClose").onclick = closeSheets;
 $("#cSave").onclick = ()=>{
-  cfg = { url:$("#cUrl").value.trim(), key:$("#cKey").value.trim() };
-  localStorage.setItem(CFG, JSON.stringify(cfg));
-  closeSheets(); toast("저장했어요"); sync();
+  const v = $("#cLink").value.trim();
+  if(!applyLink(v) && !(v.includes("#") && cfg.key)){ toast("연결 링크가 맞는지 확인해 주세요"); return; }
+  closeSheets(); toast("연결했어요"); sync();
 };
 
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
