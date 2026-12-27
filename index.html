@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 일정 메모장</title>
+<meta name="theme-color" content="#4f6bed">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="내 일정">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --ink:#1d2333; --sub:#6b7385; --line:#e4e7ef;
+    --main:#4f6bed; --main-soft:#eef1fe; --red:#e5484d; --red-soft:#fdecec;
+    --green:#2f9e6a; --green-soft:#e8f6ef; --amber:#c77d0a; --amber-soft:#fdf3e1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14161c; --card:#1d2029; --ink:#eceef4; --sub:#9aa1b2; --line:#2c303c;
+      --main:#7c93ff; --main-soft:#252b45; --red:#ff6b70; --red-soft:#3a2326;
+      --green:#4cc38a; --green-soft:#1e3329; --amber:#f0a83a; --amber-soft:#3a2f1c; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto;padding:20px 16px 80px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  h1{font-size:24px;margin:0}
+  .today{color:var(--sub);font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 340px;gap:16px}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:13px;color:var(--sub)}
+  label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+  input,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;
+    background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+  textarea{resize:vertical;min-height:70px}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  button{font:inherit;cursor:pointer;border:none;border-radius:9px;padding:9px 14px;font-size:14px}
+  .btn{background:var(--main);color:#fff;font-weight:600}
+  .btn-ghost{background:var(--main-soft);color:var(--main)}
+  .btn-sm{padding:5px 9px;font-size:13px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{background:transparent;color:var(--sub);border:1px solid var(--line)}
+  .tab.on{background:var(--main);color:#fff;border-color:var(--main)}
+  .item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--card)}
+  .item.done{opacity:.55}
+  .item.done .title{text-decoration:line-through}
+  .top{display:flex;align-items:flex-start;gap:10px}
+  .top input[type=checkbox]{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--main)}
+  .title{font-weight:600;font-size:16px}
+  .meta{font-size:13px;color:var(--sub)}
+  .badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+  .b-today{background:var(--red-soft);color:var(--red)}
+  .b-soon{background:var(--amber-soft);color:var(--amber)}
+  .b-later{background:var(--main-soft);color:var(--main)}
+  .b-past{background:var(--line);color:var(--sub)}
+  .b-done{background:var(--green-soft);color:var(--green)}
+  .memo{font-size:14px;margin:8px 0 0 30px;white-space:pre-wrap;color:var(--sub)}
+  .checks{margin:8px 0 0 30px;padding:0;list-style:none}
+  .checks li{display:flex;gap:8px;align-items:center;font-size:14px;padding:2px 0}
+  .checks li.ok span{text-decoration:line-through;color:var(--sub)}
+  .checks input{width:16px;height:16px;accent-color:var(--green)}
+  .bar{height:6px;background:var(--line);border-radius:9px;margin:8px 0 0 30px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--green)}
+  .actions{display:flex;gap:6px;margin:10px 0 0 30px}
+  .empty{text-align:center;color:var(--sub);padding:30px 0}
+  /* 달력 */
+  .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:13px}
+  .cal .dow{color:var(--sub);font-size:12px;padding:4px 0}
+  .cal .d{padding:6px 0;border-radius:8px;cursor:pointer;position:relative}
+  .cal .d:hover{background:var(--main-soft)}
+  .cal .d.t{outline:2px solid var(--main)}
+  .cal .d.sel{background:var(--main);color:#fff}
+  .cal .d.has::after{content:"";position:absolute;left:50%;bottom:2px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--red)}
+  .cal .d.sel.has::after{background:#fff}
+  .cal .d.o{visibility:hidden}
+  .sun{color:var(--red)}
+  .foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+    padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .sync{font-size:12px;color:var(--sub);cursor:pointer;margin-top:2px}
+  .sync.err{color:var(--red)}
+  .hright{display:flex;gap:8px;align-items:center;width:100%;max-width:280px}
+  .hright input{flex:1;min-width:0}
+  html,body{overflow-x:hidden}
+  .grid>*{min-width:0}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .tab{flex:none}
+  @media (max-width:500px){
+    .wrap{padding:14px 12px 60px}
+    .stats{gap:6px}.stat{padding:10px}.stat b{font-size:19px}.stat span{font-size:12px}
+    .memo,.checks,.bar,.actions{margin-left:0}
+    input,textarea,select{font-size:16px}
+  }
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+  .modal.show{display:flex}
+  .modal .card{width:100%;max-width:420px}
+  body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📒 내 일정 메모장</h1>
+      <div class="today" id="todayText"></div>
+      <div class="sync" id="syncText" title="눌러서 지금 동기화">☁️ 동기화 준비 중</div>
+    </div>
+    <div class="hright">
+      <input id="search" placeholder="🔍 일정 검색" style="max-width:220px">
+      <button class="btn-ghost" id="setBtn" title="동기화 설정">⚙️</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="sToday">0</b><span>오늘 할 일</span></div>
+    <div class="stat"><b id="sWeek">0</b><span>7일 안 일정</span></div>
+    <div class="stat"><b id="sDone">0</b><span>완료한 일</span></div>
+  </div>
+
+  <div class="grid">
+    <section>
+      <div class="tabs" id="tabs">
+        <button class="tab on" data-f="upcoming">다가오는 일정</button>
+        <button class="tab" data-f="today">오늘</button>
+        <button class="tab" data-f="past">지난·미완료</button>
+        <button class="tab" data-f="done">완료</button>
+        <button class="tab" data-f="all">전체</button>
+      </div>
+      <div id="list"></div>
+    </section>
+
+    <aside>
+      <div class="card" style="margin-bottom:16px">
+        <div class="cal-head">
+          <button class="btn-ghost btn-sm" id="prevM">◀</button>
+          <b id="calTitle"></b>
+          <button class="btn-ghost btn-sm" id="nextM">▶</button>
+        </div>
+        <div class="cal" id="cal"></div>
+        <div class="hint">날짜를 누르면 그날 일정만 보여요. 한 번 더 누르면 해제돼요.</div>
+      </div>
+
+      <div class="card">
+        <h2 id="formTitle">➕ 새 일정</h2>
+        <form id="form">
+          <label>할 일</label>
+          <input id="fTitle" required placeholder="예: 가치점프 보고서 제출">
+          <div class="row">
+            <div><label>날짜</label><input type="date" id="fDate" required></div>
+            <div><label>시간 (선택)</label><input type="time" id="fTime"></div>
+          </div>
+          <label>분류</label>
+          <select id="fCat">
+            <option>대외활동</option><option>공모전·지원</option><option>콘텐츠</option>
+            <option>공부</option><option>개인</option><option>기타</option>
+          </select>
+          <label>메모 (선택)</label>
+          <textarea id="fMemo" placeholder="제출처, 링크, 준비물 등"></textarea>
+          <label>체크리스트 (한 줄에 하나씩, 선택)</label>
+          <textarea id="fChecks" placeholder="양식 받기&#10;보고서 작성&#10;제출 후 캡처"></textarea>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="submit" id="saveBtn">저장</button>
+            <button class="btn-ghost" type="button" id="cancelEdit" style="display:none">취소</button>
+          </div>
+        </form>
+        <div class="foot">
+          <button class="btn-ghost btn-sm" id="exportBtn">💾 백업 내려받기</button>
+          <button class="btn-ghost btn-sm" id="importBtn">📂 백업 불러오기</button>
+          <input type="file" id="importFile" accept=".json" hidden>
+        </div>
+        <div class="hint">일정은 구글 시트 '내 일정 동기화'에 자동 저장돼서 PC·휴대폰에서 똑같이 보여요. 인터넷이 없을 때 고친 것도 다시 연결되면 올라가요.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="modal" id="setModal"><div class="card">
+  <h2>⚙️ 구글 시트 동기화</h2>
+  <div class="hint">보통은 메일로 받은 '연결 링크'를 한 번 열면 자동으로 채워져요. 직접 넣을 때만 쓰세요.</div>
+  <label>동기화 주소 (웹 앱 URL)</label><input id="cUrl" placeholder="https://script.google.com/macros/s/.../exec">
+  <label>비밀 키</label><input id="cKey" type="password">
+  <div class="row" style="margin-top:12px"><button class="btn" id="cSave">저장하고 동기화</button><button class="btn-ghost" id="cClose">닫기</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = "my-schedule-items-v2";
+const CFG = "my-schedule-sync-v1";
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const DOW = ["일","월","화","수","목","금","토"];
+const MON = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+
+// 시트에서 날짜가 'Sun Dec 27 2026 ...' 처럼 와도 YYYY-MM-DD로 맞춤
+function normDate(s){
+  s = String(s||"").replace(/^'/,"");
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/([A-Z][a-z]{2}) (\d{1,2}) (\d{4})/);
+  if(m && MON[m[1]]) return `${m[3]}-${pad(MON[m[1]])}-${pad(+m[2])}`;
+  const d = new Date(s); return isNaN(d) ? s : ymd(d);
+}
+function normTime(s){
+  s = String(s||"").replace(/^'/,"");
+  if(/^\d{1,2}:\d{2}$/.test(s)) return s.padStart(5,"0");
+  const m = s.match(/(\d{2}):(\d{2}):\d{2}/); return m ? `${m[1]}:${m[2]}` : "";
+}
+function norm(it){
+  return { id:String(it.id), title:String(it.title||""), date:normDate(it.date), time:normTime(it.time),
+    cat:it.cat||"기타", memo:String(it.memo||""), checks:Array.isArray(it.checks)?it.checks:[],
+    done:!!it.done, updated:Number(it.updated)||0, deleted:!!it.deleted };
+}
+
+let items = loadItems();
+let cfg = loadCfg();
+let filter = "upcoming", pickDay = null, editId = null, q = "";
+let view = new Date(); view.setDate(1);
+
+function loadItems(){ try{ return (JSON.parse(localStorage.getItem(KEY))||[]).map(norm); }catch(e){ return []; } }
+function loadCfg(){ try{ return JSON.parse(localStorage.getItem(CFG))||{}; }catch(e){ return {}; } }
+function persist(){ localStorage.setItem(KEY, JSON.stringify(items)); }
+function save(){ persist(); render(); queueSync(); }
+function touch(it){ it.updated = Date.now(); }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+const live = () => items.filter(i=>!i.deleted);
+
+// ---------- 구글 시트 동기화 ----------
+// 처음 한 번: 주소 뒤 #s=<웹앱주소>&k=<키> 로 열면 이 기기에 저장됨 (# 뒤는 서버로 전송되지 않음)
+(function readSetupLink(){
+  if(!location.hash.includes("k=")) return;
+  const p = new URLSearchParams(location.hash.slice(1));
+  if(p.get("s") && p.get("k")){
+    cfg = { url:p.get("s"), key:p.get("k") };
+    localStorage.setItem(CFG, JSON.stringify(cfg));
+    history.replaceState(null, "", location.pathname + location.search);
+    setTimeout(()=>toast("이 기기에 동기화를 연결했어요 ☁️"), 300);
+  }
+})();
+
+let syncing = false, again = false, timer = null;
+function setSync(msg, err){ const s=$("#syncText"); s.textContent=msg; s.classList.toggle("err", !!err); }
+function queueSync(){ clearTimeout(timer); timer = setTimeout(sync, 700); }
+
+async function sync(){
+  if(!cfg.url || !cfg.key){ setSync("☁️ 동기화 꺼짐 · ⚙️에서 연결", true); return; }
+  if(syncing){ again = true; return; }
+  if(!navigator.onLine){ setSync("📴 오프라인 · 연결되면 자동 동기화", true); return; }
+  syncing = true; setSync("🔄 동기화 중…");
+  try{
+    const res = await fetch(cfg.url, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({ key:cfg.key, items }) });
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.error==="key" ? "키가 맞지 않아요" : "서버 오류");
+    // 기다리는 동안 바뀐 내용은 잃지 않도록 '더 최근 것' 기준으로 합침
+    const map = {};
+    data.items.map(norm).forEach(it => map[it.id] = it);
+    items.forEach(it => { if(!map[it.id] || it.updated > map[it.id].updated){ map[it.id] = it; again = true; } });
+    items = Object.values(map);
+    persist(); render();
+    const n = new Date(); setSync(`☁️ 동기화됨 ${pad(n.getHours())}:${pad(n.getMinutes())}`);
+  }catch(e){
+    setSync("⚠️ 동기화 실패 · 눌러서 다시 시도", true);
+    again = false;
+  }finally{
+    syncing = false;
+    if(again){ again = false; queueSync(); }
+  }
+}
+$("#syncText").onclick = sync;
+window.addEventListener("online", sync);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") sync(); });
+setInterval(()=>{ if(document.visibilityState==="visible") sync(); }, 60000);
+
+// ---------- 화면 ----------
+function dday(date){
+  const a = new Date(ymd(new Date())+"T00:00"), b = new Date(date+"T00:00");
+  return Math.round((b-a)/86400000);
+}
+function badge(it){
+  if(it.done) return `<span class="badge b-done">완료</span>`;
+  const n = dday(it.date);
+  if(n===0) return `<span class="badge b-today">오늘</span>`;
+  if(n<0) return `<span class="badge b-past">${-n}일 지남</span>`;
+  if(n<=3) return `<span class="badge b-soon">D-${n}</span>`;
+  return `<span class="badge b-later">D-${n}</span>`;
+}
+function fmtDate(it){
+  const d = new Date(it.date+"T00:00");
+  if(isNaN(d)) return it.date;
+  return `${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})${it.time?" "+it.time:""} · ${it.cat}`;
+}
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function visible(){
+  const t = ymd(new Date());
+  return live().filter(it=>{
+    if(q && !(it.title+it.memo+it.checks.map(c=>c.t).join()).toLowerCase().includes(q)) return false;
+    if(pickDay) return it.date===pickDay;
+    switch(filter){
+      case "upcoming": return !it.done && it.date>=t;
+      case "today": return it.date===t;
+      case "past": return !it.done && it.date<t;
+      case "done": return it.done;
+      default: return true;
+    }
+  }).sort((a,b)=>(a.date+(a.time||"99")).localeCompare(b.date+(b.time||"99")));
+}
+
+function render(){
+  const now = new Date(), t = ymd(now), L = live();
+  $("#todayText").textContent = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일`;
+  $("#sToday").textContent = L.filter(i=>!i.done && i.date===t).length;
+  $("#sWeek").textContent = L.filter(i=>!i.done && dday(i.date)>=0 && dday(i.date)<=7).length;
+  $("#sDone").textContent = L.filter(i=>i.done).length;
+
+  const list = visible();
+  $("#list").innerHTML = list.length ? list.map(it=>{
+    const okN = it.checks.filter(c=>c.ok).length;
+    return `<div class="item ${it.done?"done":""}">
+      <div class="top">
+        <input type="checkbox" ${it.done?"checked":""} onchange="toggle('${it.id}')">
+        <div><div class="title">${esc(it.title)}${badge(it)}</div><div class="meta">${fmtDate(it)}</div></div>
+      </div>
+      ${it.memo?`<div class="memo">${esc(it.memo)}</div>`:""}
+      ${it.checks.length?`<div class="bar"><i style="width:${okN/it.checks.length*100}%"></i></div>
+        <ul class="checks">${it.checks.map((c,i)=>`<li class="${c.ok?"ok":""}"><input type="checkbox" ${c.ok?"checked":""} onchange="tick('${it.id}',${i})"><span>${esc(c.t)}</span></li>`).join("")}</ul>`:""}
+      <div class="actions">
+        <button class="btn-ghost btn-sm" onclick="edit('${it.id}')">수정</button>
+        <button class="btn-ghost btn-sm" onclick="del('${it.id}')">삭제</button>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">${pickDay?"이 날은 일정이 없어요.":"일정이 없어요. 새 일정을 추가해 보세요."}</div>`;
+
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", !pickDay && b.dataset.f===filter));
+  renderCal();
+}
+
+function renderCal(){
+  const y=view.getFullYear(), m=view.getMonth();
+  $("#calTitle").textContent = `${y}년 ${m+1}월`;
+  const first = new Date(y,m,1).getDay(), last = new Date(y,m+1,0).getDate();
+  const days = new Set(live().filter(i=>!i.done).map(i=>i.date));
+  const t = ymd(new Date());
+  let h = DOW.map((d,i)=>`<div class="dow ${i===0?"sun":""}">${d}</div>`).join("");
+  for(let i=0;i<first;i++) h+=`<div class="d o"></div>`;
+  for(let d=1; d<=last; d++){
+    const k=`${y}-${pad(m+1)}-${pad(d)}`, dw=(first+d-1)%7;
+    h+=`<div class="d ${dw===0?"sun":""} ${k===t?"t":""} ${days.has(k)?"has":""} ${k===pickDay?"sel":""}" onclick="pick('${k}')">${d}</div>`;
+  }
+  $("#cal").innerHTML = h;
+}
+
+const find = id => items.find(i=>i.id===id);
+function toggle(id){ const it=find(id); it.done=!it.done; touch(it); save(); if(it.done) toast("잘했어요! 완료 처리했어요 🎉"); }
+function tick(id,i){ const it=find(id); it.checks[i].ok=!it.checks[i].ok;
+  if(it.checks.length && it.checks.every(c=>c.ok) && !it.done){ it.done=true; toast("체크리스트 끝! 일정도 완료했어요 🎉"); }
+  touch(it); save(); }
+function del(id){ if(confirm("이 일정을 삭제할까요?")){ const it=find(id); it.deleted=true; touch(it); save(); toast("삭제했어요"); } }
+function pick(k){ pickDay = pickDay===k ? null : k; render(); }
+function edit(id){
+  const it=find(id); editId=id;
+  $("#fTitle").value=it.title; $("#fDate").value=it.date; $("#fTime").value=it.time||"";
+  $("#fCat").value=it.cat; $("#fMemo").value=it.memo||""; $("#fChecks").value=it.checks.map(c=>c.t).join("\n");
+  $("#formTitle").textContent="✏️ 일정 수정"; $("#saveBtn").textContent="수정 저장"; $("#cancelEdit").style.display="";
+  $("#form").scrollIntoView({behavior:"smooth"}); $("#fTitle").focus();
+}
+function resetForm(){
+  editId=null; $("#form").reset(); $("#fDate").value=ymd(new Date());
+  $("#formTitle").textContent="➕ 새 일정"; $("#saveBtn").textContent="저장"; $("#cancelEdit").style.display="none";
+}
+
+$("#form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const lines = $("#fChecks").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const data = { title:$("#fTitle").value.trim(), date:$("#fDate").value, time:$("#fTime").value,
+    cat:$("#fCat").value, memo:$("#fMemo").value.trim() };
+  if(editId){
+    const it=find(editId);
+    const old = Object.fromEntries(it.checks.map(c=>[c.t,c.ok]));
+    Object.assign(it, data, {checks: lines.map(t=>({t, ok:!!old[t]}))}); touch(it);
+    toast("수정했어요");
+  } else {
+    items.push({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), done:false, deleted:false,
+      updated: Date.now(), ...data, checks: lines.map(t=>({t,ok:false})) });
+    toast("일정을 추가했어요");
+  }
+  resetForm(); save();
+});
+$("#cancelEdit").onclick = resetForm;
+$("#tabs").addEventListener("click", e=>{ if(e.target.dataset.f){ filter=e.target.dataset.f; pickDay=null; render(); } });
+$("#search").addEventListener("input", e=>{ q=e.target.value.trim().toLowerCase(); render(); });
+$("#prevM").onclick = ()=>{ view.setMonth(view.getMonth()-1); renderCal(); };
+$("#nextM").onclick = ()=>{ view.setMonth(view.getMonth()+1); renderCal(); };
+$("#exportBtn").onclick = ()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(live(),null,2)],{type:"application/json"}));
+  a.download=`내일정_백업_${ymd(new Date())}.json`; a.click();
+};
+$("#importBtn").onclick = ()=>$("#importFile").click();
+$("#importFile").onchange = e=>{
+  const f=e.target.files[0]; if(!f) return;
+  f.text().then(t=>{ try{ const d=JSON.parse(t); if(!Array.isArray(d)) throw 0;
+    if(confirm(`백업의 일정 ${d.length}개를 추가할까요? (같은 일정은 백업 내용으로 바뀌어요)`)){
+      const now=Date.now();
+      d.map(norm).forEach(x=>{ x.updated=now; x.deleted=false; const i=items.findIndex(y=>y.id===x.id); if(i>=0) items[i]=x; else items.push(x); });
+      save(); toast("불러왔어요"); } }
+    catch(_){ alert("백업 파일이 올바르지 않아요."); } });
+  e.target.value="";
+};
+
+// 동기화 설정 창
+$("#setBtn").onclick = ()=>{ $("#cUrl").value=cfg.url||""; $("#cKey").value=cfg.key||""; $("#setModal").classList.add("show"); };
+$("#cClose").onclick = ()=>$("#setModal").classList.remove("show");
+$("#cSave").onclick = ()=>{
+  cfg = { url:$("#cUrl").value.trim(), key:$("#cKey").value.trim() };
+  localStorage.setItem(CFG, JSON.stringify(cfg));
+  $("#setModal").classList.remove("show"); toast("저장했어요"); sync();
+};
+
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
+resetForm(); render(); sync();
+</script>
+</body>
+</html>
