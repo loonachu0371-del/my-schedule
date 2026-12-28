@@ -204,6 +204,7 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
   <div class="foot-link">
     <button id="exportBtn">백업 내려받기</button>
     <button id="importBtn">백업 불러오기</button>
+    <button id="alarmBtn" style="display:none">⏰ 아침 알림</button>
     <input type="file" id="importFile" accept=".json" hidden>
   </div>
 </div>
@@ -241,6 +242,21 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
   <div class="btns">
     <button class="cta ghost" id="cClose" style="flex:.45">닫기</button>
     <button class="cta" id="cSave">연결하기</button>
+  </div>
+</div>
+
+<!-- 아침 알림 (안드로이드 앱 전용) -->
+<div class="sheet" id="alarmSheet">
+  <div class="grab"></div>
+  <h2>아침 알림</h2>
+  <p class="desc">정한 시간에 오늘 할 일을 알림으로 보내 드려요.</p>
+  <div class="field"><label>알림 받기</label><div class="cats" id="alarmOn">
+    <button type="button" data-v="1">켜기</button><button type="button" data-v="0">끄기</button></div></div>
+  <div class="field"><label>알림 시간</label><input type="time" id="alarmTime" value="08:00"></div>
+  <div class="foot-link" style="justify-content:flex-start;padding:0"><button id="alarmTest" style="padding-left:0">지금 테스트 알림 보내기</button></div>
+  <div class="btns">
+    <button class="cta ghost" id="alarmClose" style="flex:.45">닫기</button>
+    <button class="cta" id="alarmSave">저장하기</button>
   </div>
 </div>
 
@@ -283,7 +299,7 @@ let view = new Date(); view.setDate(1);
 
 function loadItems(){ try{ return (JSON.parse(localStorage.getItem(KEY))||[]).map(norm); }catch(e){ return []; } }
 function loadCfg(){ try{ const c=JSON.parse(localStorage.getItem(CFG)); if(c&&c.url&&c.key) return c; }catch(e){} return window.__CFG||{}; }
-function persist(){ localStorage.setItem(KEY, JSON.stringify(items)); }
+function persist(){ const s=JSON.stringify(items); localStorage.setItem(KEY, s); if(window.AndroidApp && AndroidApp.cacheItems) AndroidApp.cacheItems(s); }
 function save(){ persist(); render(); queueSync(); }
 function touch(it){ it.updated = Date.now(); }
 let toastT;
@@ -535,6 +551,22 @@ $("#cSave").onclick = ()=>{
 };
 
 if(!GAS && !window.__CFG && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
+
+// 아침 알림 설정 (안드로이드 앱에서만 보임)
+let alarmOn = true;
+function paintAlarmOn(){ document.querySelectorAll("#alarmOn button").forEach(b=>b.classList.toggle("on", (b.dataset.v==="1")===alarmOn)); }
+if(window.AndroidApp && AndroidApp.getAlarm){
+  if(cfg.url && cfg.key) AndroidApp.setSync(cfg.url, cfg.key);
+  const ab=$("#alarmBtn"); ab.style.display="";
+  const showAlarmLabel=()=>{ const [on,t]=AndroidApp.getAlarm().split("|"); ab.textContent = on==="1" ? `⏰ 아침 알림 ${t}` : "⏰ 아침 알림 꺼짐"; };
+  showAlarmLabel();
+  ab.onclick = ()=>{ const [on,t]=AndroidApp.getAlarm().split("|"); alarmOn = on==="1"; $("#alarmTime").value=t; paintAlarmOn(); openSheet("#alarmSheet"); };
+  $("#alarmOn").addEventListener("click", e=>{ if(e.target.dataset.v){ alarmOn = e.target.dataset.v==="1"; paintAlarmOn(); } });
+  $("#alarmClose").onclick = closeSheets;
+  $("#alarmTest").onclick = ()=>{ persist(); AndroidApp.testAlarm(); toast("테스트 알림을 보냈어요"); };
+  $("#alarmSave").onclick = ()=>{ AndroidApp.setAlarm(alarmOn, $("#alarmTime").value || "08:00"); showAlarmLabel(); closeSheets();
+    toast(alarmOn ? `매일 ${$("#alarmTime").value}에 알려 드릴게요` : "아침 알림을 껐어요"); };
+}
 resetForm(); render(); sync();
 </script>
 </body>
