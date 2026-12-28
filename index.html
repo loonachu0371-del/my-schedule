@@ -282,7 +282,7 @@ let filter = "upcoming", pickDay = null, editId = null, q = "", fCat = "대외�
 let view = new Date(); view.setDate(1);
 
 function loadItems(){ try{ return (JSON.parse(localStorage.getItem(KEY))||[]).map(norm); }catch(e){ return []; } }
-function loadCfg(){ try{ return JSON.parse(localStorage.getItem(CFG))||{}; }catch(e){ return {}; } }
+function loadCfg(){ try{ const c=JSON.parse(localStorage.getItem(CFG)); if(c&&c.url&&c.key) return c; }catch(e){} return window.__CFG||{}; }
 function persist(){ localStorage.setItem(KEY, JSON.stringify(items)); }
 function save(){ persist(); render(); queueSync(); }
 function touch(it){ it.updated = Date.now(); }
@@ -313,7 +313,7 @@ function queueSync(){ clearTimeout(timer); timer = setTimeout(sync, 700); }
 
 // 구글 Apps Script 주소로 열린 경우: 연결 설정 없이 서버와 바로 동기화
 const GAS = typeof google !== "undefined" && google.script && google.script.run;
-if(GAS){ const b=$("#setBtn"); if(b) b.style.visibility="hidden"; }
+if(GAS || window.__CFG){ const b=$("#setBtn"); if(b) b.style.visibility="hidden"; }
 function gasSync(){
   return new Promise((res, rej) => google.script.run.withSuccessHandler(s => res(JSON.parse(s)))
     .withFailureHandler(rej).syncItems(JSON.stringify(items)));
@@ -461,6 +461,8 @@ function pick(k){ pickDay = pickDay===k ? null : k; render(); }
 function openSheet(id){ $("#dim").classList.add("show"); $(id).classList.add("show"); }
 function closeSheets(){ $("#dim").classList.remove("show"); document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("show")); }
 $("#dim").onclick = closeSheets;
+// 안드로이드 뒤로가기: 열린 창이 있으면 닫기
+window.__back = ()=>{ if(document.querySelector(".sheet.show")){ closeSheets(); return true; } return false; };
 function renderCats(){ $("#cats").innerHTML = CATS.map(c=>`<button type="button" class="${c===fCat?"on":""}" data-c="${c}">${c}</button>`).join(""); }
 $("#cats").addEventListener("click", e=>{ if(e.target.dataset.c){ fCat=e.target.dataset.c; renderCats(); } });
 
@@ -501,6 +503,7 @@ $("#search").addEventListener("input", e=>{ q=e.target.value.trim().toLowerCase(
 $("#prevM").onclick = ()=>{ view.setMonth(view.getMonth()-1); renderCal(); };
 $("#nextM").onclick = ()=>{ view.setMonth(view.getMonth()+1); renderCal(); };
 $("#exportBtn").onclick = ()=>{
+  if(window.AndroidApp){ AndroidApp.saveFile(`내일정_백업_${ymd(new Date())}.json`, JSON.stringify(live(),null,2)); toast("다운로드 폴더에 저장했어요"); return; }
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([JSON.stringify(live(),null,2)],{type:"application/json"}));
   a.download=`내일정_백업_${ymd(new Date())}.json`; a.click();
@@ -531,7 +534,7 @@ $("#cSave").onclick = ()=>{
   closeSheets(); toast("연결했어요"); sync();
 };
 
-if(!GAS && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
+if(!GAS && !window.__CFG && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js");
 resetForm(); render(); sync();
 </script>
 </body>
