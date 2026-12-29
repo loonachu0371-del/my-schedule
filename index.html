@@ -57,6 +57,16 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
 .wx .side{text-align:right;font-size:14px;font-weight:600;color:var(--ink2);line-height:1.7}
 .wx .side .lo{color:var(--blue)} .wx .side .hi{color:var(--red)}
 .wx-tip{margin-top:14px;background:var(--fill);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;color:var(--ink2)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;margin-right:4px;vertical-align:1px}
+.b-stage{background:var(--blue-soft);color:var(--blue)} .b-pass{background:var(--green-soft);color:var(--green)}
+.b-fail{background:var(--fill);color:var(--sub)} .b-rep{background:var(--orange-soft);color:var(--orange)} .b-cal{background:var(--green-soft);color:var(--green)}
+.cal-ic{flex:none;width:26px;height:26px;display:grid;place-items:center;font-size:18px;margin-top:1px}
+.stages{display:flex;flex-direction:column;gap:14px}
+.stg-h{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--ink2);margin-bottom:8px}
+.stg-h small{color:var(--sub);font-weight:600}
+.stg-chips{display:flex;flex-wrap:wrap;gap:6px}
+.stg-chips button{font-size:13px;font-weight:600;padding:8px 11px;border-radius:11px;background:var(--fill);color:var(--ink2);text-align:left}
+.stg-chips button span{color:var(--sub);margin-left:4px}
 .city-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:44vh;overflow-y:auto;padding:2px}
 .city-list button{font-size:14px;font-weight:600;padding:11px 4px;border-radius:12px;background:var(--fill);color:var(--ink2)}
 .city-list button.on{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
@@ -208,6 +218,11 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
     <div id="list"></div>
   </div>
 
+  <div class="card" id="stageCard" style="display:none">
+    <div class="card-title"><span>📋 지원 현황</span><small id="stageCount"></small></div>
+    <div class="stages" id="stageBoard"></div>
+  </div>
+
   <div class="card">
     <div class="card-title">
       <span id="calTitle"></span>
@@ -242,6 +257,11 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
       <div class="field"><label>시간 (선택)</label><input type="time" id="fTime"></div>
     </div>
     <div class="field"><label>분류</label><div class="cats" id="cats"></div></div>
+    <div class="field"><label>지원 단계 (지원·공모전일 때)</label><div class="cats" id="stages"></div></div>
+    <div class="two">
+      <div class="field"><label>반복</label><div class="cats" id="repeats"></div></div>
+      <div class="field"><label>마감 알림</label><div class="cats" id="reminds"></div></div>
+    </div>
     <div class="field"><label>메모 (선택)</label><textarea id="fMemo" placeholder="제출처, 링크, 준비물"></textarea></div>
     <div class="field"><label>체크리스트 (한 줄에 하나씩)</label><textarea id="fChecks" placeholder="양식 받기&#10;보고서 작성&#10;제출 후 캡처"></textarea></div>
     <div class="btns">
@@ -276,11 +296,18 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
 <!-- 아침 알림 (안드로이드 앱 전용) -->
 <div class="sheet" id="alarmSheet">
   <div class="grab"></div>
-  <h2>아침 알림</h2>
+  <h2>알림 설정</h2>
   <p class="desc">정한 시간에 오늘 날씨와 할 일을 알림으로 보내 드려요. 날씨 지역은 위쪽 날씨 카드를 눌러 바꿀 수 있어요.</p>
   <div class="field"><label>알림 받기</label><div class="cats" id="alarmOn">
     <button type="button" data-v="1">켜기</button><button type="button" data-v="0">끄기</button></div></div>
   <div class="field"><label>알림 시간</label><input type="time" id="alarmTime" value="08:00"></div>
+  <div class="two">
+    <div class="field"><label>밤 알림 (내일 미리보기)</label><div class="cats" id="nightOn">
+      <button type="button" data-v="1">켜기</button><button type="button" data-v="0">끄기</button></div></div>
+    <div class="field"><label>밤 알림 시간</label><input type="time" id="nightTime" value="21:00"></div>
+  </div>
+  <div class="field"><label>마감 알림 (하루 전 저녁 8시 · 3시간 전)</label><div class="cats" id="remindAll">
+    <button type="button" data-v="1">켜기</button><button type="button" data-v="0">끄기</button></div></div>
   <div class="foot-link" style="justify-content:flex-start;padding:0"><button id="alarmTest" style="padding-left:0">지금 테스트 알림 보내기</button></div>
   <div class="btns">
     <button class="cta ghost" id="alarmClose" style="flex:.45">닫기</button>
@@ -317,7 +344,8 @@ function normTime(s){
 function norm(it){
   return { id:String(it.id), title:String(it.title||""), date:normDate(it.date), time:normTime(it.time),
     cat:it.cat||"기타", memo:String(it.memo||""), checks:Array.isArray(it.checks)?it.checks:[],
-    done:!!it.done, updated:Number(it.updated)||0, deleted:!!it.deleted };
+    done:!!it.done, updated:Number(it.updated)||0, deleted:!!it.deleted,
+    stage:String(it.stage||""), repeat:String(it.repeat||""), remind:it.remind!==false, source:it.source||"" };
 }
 
 let items = loadItems();
@@ -360,7 +388,7 @@ const GAS = typeof google !== "undefined" && google.script && google.script.run;
 if(GAS || window.__CFG){ const b=$("#setBtn"); if(b) b.style.visibility="hidden"; }
 function gasSync(){
   return new Promise((res, rej) => google.script.run.withSuccessHandler(s => res(JSON.parse(s)))
-    .withFailureHandler(rej).syncItems(JSON.stringify(items)));
+    .withFailureHandler(rej).syncItems(JSON.stringify(items.filter(i=>i.source!=="cal"))));
 }
 
 async function sync(){
@@ -373,14 +401,14 @@ async function sync(){
     if(GAS) data = await gasSync();
     else {
       const res = await fetch(cfg.url, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body: JSON.stringify({ key:cfg.key, items }) });
+        body: JSON.stringify({ key:cfg.key, items: items.filter(i=>i.source!=="cal") }) });
       data = await res.json();
     }
     if(!data.ok) throw new Error(data.error);
     // 기다리는 동안 바뀐 내용은 잃지 않도록 '더 최근 것' 기준으로 합침
     const map = {};
     data.items.map(norm).forEach(it => map[it.id] = it);
-    items.forEach(it => { if(!map[it.id] || it.updated > map[it.id].updated){ map[it.id] = it; again = true; } });
+    items.filter(it=>it.source!=="cal").forEach(it => { if(!map[it.id] || it.updated > map[it.id].updated){ map[it.id] = it; again = true; } });
     items = Object.values(map);
     persist(); render();
     const n = new Date(); setSync(`${pad(n.getHours())}:${pad(n.getMinutes())} 동기화됨`);
@@ -457,17 +485,17 @@ function render(){
     const okN = it.checks.filter(c=>c.ok).length;
     return `<div class="item ${it.done?"done":""}">
       <div class="row">
-        <button class="check ${it.done?"on":""}" onclick="toggle('${it.id}')" aria-label="완료">${CHECK_SVG}</button>
+        ${it.source==="cal" ? `<span class="cal-ic">📅</span>` : `<button class="check ${it.done?"on":""}" onclick="toggle('${it.id}')" aria-label="완료">${CHECK_SVG}</button>`}
         <div class="body">
           <div class="ttl">${esc(it.title)}</div>
-          <div class="meta">${fmtDate(it)}</div>
+          <div class="meta">${badges(it)}${fmtDate(it)}</div>
           ${it.memo?`<div class="memo">${esc(it.memo)}</div>`:""}
           ${it.checks.length?`<div class="prog"><div class="bar"><i style="width:${okN/it.checks.length*100}%"></i></div>${okN}/${it.checks.length}</div>
             <ul class="subs">${it.checks.map((c,i)=>`<li class="${c.ok?"ok":""}" onclick="tick('${it.id}',${i})"><span class="check">${CHECK_SVG}</span><span>${esc(c.t)}</span></li>`).join("")}</ul>`:""}
-          <div class="more">
+          ${it.source==="cal" ? "" : `<div class="more">
             <button onclick="edit('${it.id}')">수정</button>
             <button onclick="del('${it.id}')">삭제</button>
-          </div>
+          </div>`}
         </div>
         ${tag(it)}
       </div>
@@ -475,7 +503,7 @@ function render(){
   }).join("") : `<div class="empty"><b>🗓️</b>${pickDay?"이 날은 일정이 없어요":q?"검색 결과가 없어요":"여기에 표시할 일정이 없어요"}</div>`;
 
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", !pickDay && b.dataset.f===filter));
-  renderCal();
+  renderCal(); renderStages();
 }
 
 function renderCal(){
@@ -493,10 +521,49 @@ function renderCal(){
   $("#cal").innerHTML = h;
 }
 
+const STAGES = ["준비 중","지원 완료","서류 합격","면접","최종 합격","불합격"];
+const REPEATS = [["","없음"],["daily","매일"],["weekly","매주"],["monthly","매달"]];
+const REP_NAME = {daily:"매일",weekly:"매주",monthly:"매달"};
+function badges(it){
+  let b="";
+  if(it.source==="cal") b+=`<span class="badge b-cal">캘린더</span>`;
+  if(it.stage) b+=`<span class="badge ${it.stage==="최종 합격"?"b-pass":it.stage==="불합격"?"b-fail":"b-stage"}">${it.stage}</span>`;
+  if(it.repeat) b+=`<span class="badge b-rep">🔁 ${REP_NAME[it.repeat]||""}</span>`;
+  return b;
+}
+function nextDate(date, rep){
+  const d=new Date(date+"T00:00");
+  if(rep==="daily") d.setDate(d.getDate()+1);
+  else if(rep==="weekly") d.setDate(d.getDate()+7);
+  else if(rep==="monthly"){ const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+1); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); }
+  return ymd(d);
+}
+// 반복 일정을 끝내면 다음 회차를 자동으로 만듦
+function spawnNext(it){
+  if(!it.repeat) return;
+  const nd=nextDate(it.date, it.repeat);
+  if(items.some(x=>!x.deleted && x.title===it.title && x.date===nd)) return;
+  items.push({ ...it, id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), date:nd, done:false,
+    checks: it.checks.map(c=>({t:c.t, ok:false})), updated: Date.now() });
+  toast(`다음 회차를 ${+nd.slice(5,7)}월 ${+nd.slice(8)}일에 만들었어요 🔁`);
+}
+function renderStages(){
+  const L=live().filter(i=>i.stage && i.source!=="cal");
+  $("#stageCard").style.display = L.length ? "" : "none";
+  if(!L.length) return;
+  $("#stageCount").textContent = `${L.length}건`;
+  $("#stageBoard").innerHTML = STAGES.map(s=>{
+    const g=L.filter(i=>i.stage===s).sort((a,b)=>a.date.localeCompare(b.date));
+    if(!g.length) return "";
+    return `<div><div class="stg-h">${s}<small>${g.length}건</small></div><div class="stg-chips">${g.map(i=>{
+      const n=dday(i.date); const dd = n===0?"오늘":n>0?`D-${n}`:`${+i.date.slice(5,7)}/${+i.date.slice(8)}`;
+      return `<button onclick="edit('${i.id}')">${esc(i.title)}<span>${dd}</span></button>`; }).join("")}</div></div>`;
+  }).join("");
+}
 const find = id => items.find(i=>i.id===id);
-function toggle(id){ const it=find(id); it.done=!it.done; touch(it); save(); if(it.done) toast("잘했어요! 완료했어요 👏"); }
+function toggle(id){ const it=find(id); it.done=!it.done; touch(it); if(it.done){ toast("잘했어요! 완료했어요 👏"); spawnNext(it); } save(); }
 function tick(id,i){ const it=find(id); it.checks[i].ok=!it.checks[i].ok;
-  if(it.checks.length && it.checks.every(c=>c.ok) && !it.done){ it.done=true; toast("체크리스트를 다 끝냈어요 🎉"); }
+  if(it.checks.length && it.checks.every(c=>c.ok) && !it.done){ it.done=true; toast("체크리스트를 다 끝냈어요 🎉"); spawnNext(it); }
   touch(it); save(); }
 function del(id){ if(confirm("이 일정을 삭제할까요?")){ const it=find(id); it.deleted=true; touch(it); save(); toast("삭제했어요"); } }
 function pick(k){ pickDay = pickDay===k ? null : k; render(); }
@@ -507,11 +574,21 @@ function closeSheets(){ $("#dim").classList.remove("show"); document.querySelect
 $("#dim").onclick = closeSheets;
 // 안드로이드 뒤로가기: 열린 창이 있으면 닫기
 window.__back = ()=>{ if(document.querySelector(".sheet.show")){ closeSheets(); return true; } return false; };
+let fStage="", fRepeat="", fRemind=true;
+function renderOpts(){
+  $("#stages").innerHTML = [""].concat(STAGES).map(s=>`<button type="button" class="${s===fStage?"on":""}" data-s="${s}">${s||"없음"}</button>`).join("");
+  $("#repeats").innerHTML = REPEATS.map(([v,n])=>`<button type="button" class="${v===fRepeat?"on":""}" data-r="${v}">${n}</button>`).join("");
+  $("#reminds").innerHTML = `<button type="button" class="${fRemind?"on":""}" data-m="1">켜기</button><button type="button" class="${!fRemind?"on":""}" data-m="0">끄기</button>`;
+}
+$("#stages").addEventListener("click", e=>{ if(e.target.dataset.s!==undefined){ fStage=e.target.dataset.s; renderOpts(); } });
+$("#repeats").addEventListener("click", e=>{ if(e.target.dataset.r!==undefined){ fRepeat=e.target.dataset.r; renderOpts(); } });
+$("#reminds").addEventListener("click", e=>{ if(e.target.dataset.m!==undefined){ fRemind=e.target.dataset.m==="1"; renderOpts(); } });
 function renderCats(){ $("#cats").innerHTML = CATS.map(c=>`<button type="button" class="${c===fCat?"on":""}" data-c="${c}">${c}</button>`).join(""); }
 $("#cats").addEventListener("click", e=>{ if(e.target.dataset.c){ fCat=e.target.dataset.c; renderCats(); } });
 
 function resetForm(){
   editId=null; $("#form").reset(); $("#fDate").value = pickDay || ymd(new Date()); fCat="대외활동"; renderCats();
+  fStage=""; fRepeat=""; fRemind=true; renderOpts();
   $("#formTitle").textContent="어떤 일정인가요?"; $("#saveBtn").textContent="저장하기";
 }
 $("#addBtn").onclick = ()=>{ resetForm(); openSheet("#formSheet"); setTimeout(()=>$("#fTitle").focus(), 320); };
@@ -520,6 +597,7 @@ function edit(id){
   const it=find(id); editId=id;
   $("#fTitle").value=it.title; $("#fDate").value=it.date; $("#fTime").value=it.time||"";
   fCat = CATS.includes(it.cat)?it.cat:"기타"; renderCats();
+  fStage=it.stage||""; fRepeat=it.repeat||""; fRemind=it.remind!==false; renderOpts();
   $("#fMemo").value=it.memo||""; $("#fChecks").value=it.checks.map(c=>c.t).join("\n");
   $("#formTitle").textContent="일정 수정"; $("#saveBtn").textContent="수정 완료";
   openSheet("#formSheet");
@@ -529,7 +607,7 @@ $("#form").addEventListener("submit", e=>{
   e.preventDefault();
   const lines = $("#fChecks").value.split("\n").map(s=>s.trim()).filter(Boolean);
   const data = { title:$("#fTitle").value.trim(), date:$("#fDate").value, time:$("#fTime").value,
-    cat:fCat, memo:$("#fMemo").value.trim() };
+    cat:fCat, memo:$("#fMemo").value.trim(), stage:fStage, repeat:fRepeat, remind:fRemind };
   if(editId){
     const it=find(editId);
     const old = Object.fromEntries(it.checks.map(c=>[c.t,c.ok]));
@@ -586,13 +664,21 @@ function paintAlarmOn(){ document.querySelectorAll("#alarmOn button").forEach(b=
 if(window.AndroidApp && AndroidApp.getAlarm){
   if(cfg.url && cfg.key) AndroidApp.setSync(cfg.url, cfg.key);
   const ab=$("#alarmBtn"); ab.style.display="";
-  const showAlarmLabel=()=>{ const [on,t]=AndroidApp.getAlarm().split("|"); ab.textContent = on==="1" ? `⏰ 아침 알림 ${t}` : "⏰ 아침 알림 꺼짐"; };
+  const showAlarmLabel=()=>{ const [on,t]=AndroidApp.getAlarm().split("|"); ab.textContent = on==="1" ? `⏰ 알림 설정 (아침 ${t})` : "⏰ 알림 설정"; };
   showAlarmLabel();
   ab.onclick = ()=>{ const [on,t]=AndroidApp.getAlarm().split("|"); alarmOn = on==="1"; $("#alarmTime").value=t; paintAlarmOn(); openSheet("#alarmSheet"); };
   $("#alarmOn").addEventListener("click", e=>{ if(e.target.dataset.v){ alarmOn = e.target.dataset.v==="1"; paintAlarmOn(); } });
   $("#alarmClose").onclick = closeSheets;
   $("#alarmTest").onclick = ()=>{ persist(); AndroidApp.testAlarm(); toast("테스트 알림을 보냈어요"); };
-  $("#alarmSave").onclick = ()=>{ AndroidApp.setAlarm(alarmOn, $("#alarmTime").value || "08:00"); showAlarmLabel(); closeSheets();
+  let ex = {night_on:true, night_time:"21:00", remind_on:true};
+  const paintEx=()=>{ document.querySelectorAll("#nightOn button").forEach(b=>b.classList.toggle("on",(b.dataset.v==="1")===ex.night_on));
+    document.querySelectorAll("#remindAll button").forEach(b=>b.classList.toggle("on",(b.dataset.v==="1")===ex.remind_on)); };
+  const loadEx=()=>{ try{ ex=Object.assign(ex, JSON.parse(AndroidApp.getExtra())); }catch(e){} $("#nightTime").value=ex.night_time; paintEx(); };
+  ab.addEventListener("click", loadEx);
+  $("#nightOn").addEventListener("click", e=>{ if(e.target.dataset.v){ ex.night_on=e.target.dataset.v==="1"; paintEx(); } });
+  $("#remindAll").addEventListener("click", e=>{ if(e.target.dataset.v){ ex.remind_on=e.target.dataset.v==="1"; paintEx(); } });
+  $("#alarmSave").onclick = ()=>{ ex.night_time=$("#nightTime").value||"21:00"; AndroidApp.setExtra(JSON.stringify(ex));
+    AndroidApp.setAlarm(alarmOn, $("#alarmTime").value || "08:00"); showAlarmLabel(); closeSheets();
     toast(alarmOn ? `매일 ${$("#alarmTime").value}에 알려 드릴게요` : "아침 알림을 껐어요"); };
 }
 
@@ -633,6 +719,7 @@ async function loadWeather(){
     const code=d.daily.weather_code[0], lo=Math.round(d.daily.temperature_2m_min[0]), hi=Math.round(d.daily.temperature_2m_max[0]);
     const pop=d.daily.precipitation_probability_max[0]??0, now=Math.round(d.current.temperature_2m);
     const [em,txt]=wxInfo(d.current.weather_code??code), tip=wxTip(code,lo,hi,pop);
+    if(window.AndroidApp && AndroidApp.cacheWeather) AndroidApp.cacheWeather(`${wxInfo(code)[0]} ${lo}°/${hi}°`);
     el.innerHTML=`<div class="em">${em}</div>
       <div class="main"><div class="place">📍 ${esc(city.name)} <span style="font-weight:500">· 눌러서 변경</span></div><div class="now">${now}°<small>${txt}</small></div></div>
       <div class="side"><span class="lo">${lo}°</span> / <span class="hi">${hi}°</span><br>☔ ${pop}%</div>`;
