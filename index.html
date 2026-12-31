@@ -43,9 +43,9 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
 .chip.err .dot{background:var(--red)} .chip.ing .dot{background:var(--orange)}
 .icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink2)}
 .icon-btn:active{background:var(--line)}
-.hero{padding:10px 6px 22px}
-.hero .date{font-size:15px;font-weight:600;color:var(--sub);margin-bottom:6px}
-.hero h1{font-size:28px;line-height:1.35;font-weight:700;margin:0}
+.hero{padding:2px 6px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero .date{font-size:13px;font-weight:600;color:var(--sub);margin-bottom:2px}
+.hero h1{font-size:19px;line-height:1.35;font-weight:700;margin:0}
 .hero h1 em{font-style:normal;color:var(--blue)}
 /* 날씨 */
 .wx{display:flex;align-items:center;gap:14px;cursor:pointer}
@@ -204,8 +204,8 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
 .pin-card .p-k{font-size:13px;font-weight:600;opacity:.85}
 .pin-card .p-t{font-size:18px;font-weight:700;margin-top:4px;word-break:keep-all;line-height:1.35}
 .pin-card .p-d{font-size:34px;font-weight:800;white-space:nowrap}
-.hero-btns{margin-top:14px}
-.focus-btn{font-size:14px;font-weight:700;color:var(--blue);background:var(--blue-soft);padding:9px 14px;border-radius:12px}
+.hero-btns{margin:0;flex-shrink:0}
+.focus-btn{font-size:13px;font-weight:700;color:var(--blue);background:var(--blue-soft);padding:8px 11px;border-radius:12px}
 /* 분류 필터 · 틀 */
 .catf{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
 .catf::-webkit-scrollbar,.tpls::-webkit-scrollbar{display:none}
@@ -248,9 +248,9 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
   </div>
 
   <div class="hero">
-    <div class="date" id="todayText"></div>
-    <h1 id="heroText"></h1>
-    <div class="hero-btns"><button class="focus-btn" id="focusBtn">🎯 오늘 집중 모드</button></div>
+    <div><div class="date" id="todayText"></div>
+    <h1 id="heroText"></h1></div>
+    <div class="hero-btns"><button class="focus-btn" id="focusBtn">🎯 집중 모드</button></div>
   </div>
 
   <div class="card mcard" id="calCard">
@@ -553,10 +553,10 @@ function render(){
   const pastN = L.filter(i=>!i.done && i.date<t).length;
   const next = L.filter(i=>!i.done && i.date>t).sort((a,b)=>a.date.localeCompare(b.date))[0];
   $("#todayText").textContent = `${now.getMonth()+1}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일`;
-  $("#heroText").innerHTML = todayN ? `오늘 할 일이<br><em>${todayN}개</em> 남았어요`
-    : pastN ? `놓친 일정이<br><em>${pastN}개</em> 있어요`
-    : next ? `오늘은 여유로워요<br>다음 일정은 <em>${dday(next.date)===1?"내일":dday(next.date)+"일 뒤"}</em>예요`
-    : `등록된 일정이 없어요<br><em>새 일정</em>을 추가해 보세요`;
+  $("#heroText").innerHTML = todayN ? `오늘 할 일 <em>${todayN}개</em> 남았어요`
+    : pastN ? `놓친 일정 <em>${pastN}개</em> 있어요`
+    : next ? `다음 일정은 <em>${dday(next.date)===1?"내일":dday(next.date)+"일 뒤"}</em>예요`
+    : `<em>새 일정</em>을 추가해 보세요`;
   $("#sToday").innerHTML = `${todayN}<small>개</small>`;
   $("#sWeek").innerHTML = `${L.filter(i=>!i.done && dday(i.date)>=0 && dday(i.date)<=7).length}<small>개</small>`;
   $("#sDone").innerHTML = `${L.filter(i=>i.done).length}<small>개</small>`;
