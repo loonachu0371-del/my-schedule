@@ -175,6 +175,23 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
   opacity:0;transition:.25s;pointer-events:none;z-index:20;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* 한 달 달력 */
+.mcard{padding:18px 12px 14px}
+.mcard .card-title{padding:0 8px;margin-bottom:10px}
+.today-btn{width:auto !important;padding:0 10px;font-size:13px;font-weight:700;color:var(--blue) !important}
+.cal{row-gap:0 !important;border-top:1px solid var(--line);grid-template-columns:repeat(7,minmax(0,1fr)) !important}
+.cal .dw{padding:8px 0 !important}
+.cal .d{height:auto !important;min-height:74px;display:block !important;place-items:initial !important;border-radius:0 !important;
+  border-top:1px solid var(--line);padding:3px 1px 2px;text-align:left;font-size:12px !important;overflow:hidden;min-width:0}
+.cal .d .n{display:block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;margin:0 auto 2px;font-weight:600}
+.cal .d.t .n{background:var(--blue);color:#fff}
+.cal .d.sel{background:var(--blue-soft) !important;color:inherit !important}
+.cal .d.has::after{display:none}
+.cal .ev{display:block;font-size:10px;line-height:1.25;font-weight:600;padding:1px 3px;margin:0 1px 2px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#fff}
+.cal .ev.done{opacity:.4;text-decoration:line-through}
+.cal .more-ev{display:block;font-size:10px;color:var(--sub);text-align:center;font-weight:600}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 10px;padding:10px 8px 0;font-size:11px;color:var(--sub);font-weight:600}
+.cal-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
 /* 말로 추가 */
 .quick{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:20px;padding:8px 8px 8px 16px;margin-bottom:6px;box-shadow:var(--shadow)}
 .quick input{flex:1;min-width:0;border:none;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;padding:10px 0;letter-spacing:inherit}
@@ -236,6 +253,18 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
     <div class="hero-btns"><button class="focus-btn" id="focusBtn">🎯 오늘 집중 모드</button></div>
   </div>
 
+  <div class="card mcard" id="calCard">
+    <div class="card-title">
+      <span id="calTitle"></span>
+      <div class="nav"><button id="todayM" class="today-btn">오늘</button>
+        <button id="prevM" aria-label="이전 달"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button id="nextM" aria-label="다음 달"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="cal-legend" id="calLegend"></div>
+  </div>
+
   <div class="quick"><input id="qInput" placeholder="말로 추가: 다음 주 금요일 3시 면접" autocomplete="off" enterkeyhint="done"><button id="qGo">추가</button></div>
   <div class="qhint" id="qHint"></div>
   <div class="card pin-card" id="pinCard" style="display:none"></div>
@@ -274,16 +303,6 @@ button{font:inherit;color:inherit;border:none;background:none;cursor:pointer;pad
     <div class="stages" id="stageBoard"></div>
   </div>
 
-  <div class="card">
-    <div class="card-title">
-      <span id="calTitle"></span>
-      <div class="nav">
-        <button id="prevM" aria-label="이전 달"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
-        <button id="nextM" aria-label="다음 달"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
-      </div>
-    </div>
-    <div class="cal" id="cal"></div>
-  </div>
 
   <div class="foot-link">
     <button id="exportBtn">백업 내려받기</button>
@@ -597,19 +616,28 @@ function renderCatF(){
     + (cs.includes("캘린더") ? `<button data-h="1">${hideCal?"📅 캘린더 보이기":"📅 캘린더 숨기기"}</button>` : "");
 }
 
+const CAT_COLOR = {"대외활동":"#3182f6","공모전·지원":"#ff8a00","콘텐츠":"#8b5cf6","공부":"#03b26c","개인":"#f04452","기타":"#8b95a1","캘린더":"#0ea5a4"};
+const catColor = c => CAT_COLOR[c] || "#8b95a1";
+function shortTitle(t){ return String(t).replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u,"").replace(/^\[필수\]\s*/,"필수 ").replace(/\s*\(.*?\)\s*/g," ").replace(/^345 클리닉\s*/,"").replace(/^삼성\s+/,"").replace(/\s*롱폼 공개$/," 공개").trim(); }
 function renderCal(){
   const y=view.getFullYear(), m=view.getMonth();
   $("#calTitle").textContent = `${y}년 ${m+1}월`;
   const first = new Date(y,m,1).getDay(), last = new Date(y,m+1,0).getDate();
-  const days = new Set(live().filter(i=>!i.done).map(i=>i.date));
+  const byDay = {};
+  live().forEach(i=>{ if(hideCal && i.source==="cal") return; (byDay[i.date] = byDay[i.date] || []).push(i); });
   const t = ymd(new Date());
   let h = DOW.map((d,i)=>`<div class="dw ${i===0?"sun":i===6?"sat":""}">${d}</div>`).join("");
   for(let i=0;i<first;i++) h+=`<div class="d o"></div>`;
   for(let d=1; d<=last; d++){
     const k=`${y}-${pad(m+1)}-${pad(d)}`, dw=(first+d-1)%7;
-    h+=`<div class="d ${dw===0?"sun":""} ${k===t?"t":""} ${days.has(k)?"has":""} ${k===pickDay?"sel":""}" onclick="pick('${k}')">${d}</div>`;
+    const evs=(byDay[k]||[]).sort((a,b)=>(a.done-b.done)||((a.source==="cal")-(b.source==="cal"))||(/필수/.test(b.title)-/필수/.test(a.title))||((a.time||"99")).localeCompare(b.time||"99"));
+    const shown=evs.slice(0,3).map(e=>`<span class="ev ${e.done?"done":""}" style="background:${catColor(e.cat)}">${esc(shortTitle(e.title))}</span>`).join("");
+    const more=evs.length>3?`<span class="more-ev">+${evs.length-3}</span>`:"";
+    h+=`<div class="d ${dw===0?"sun":dw===6?"sat":""} ${k===t?"t":""} ${k===pickDay?"sel":""}" onclick="pick('${k}')"><span class="n">${d}</span>${shown}${more}</div>`;
   }
   $("#cal").innerHTML = h;
+  const used=[...new Set(Object.values(byDay).flat().map(i=>i.cat))];
+  $("#calLegend").innerHTML = used.map(c=>`<span><i style="background:${catColor(c)}"></i>${esc(c)}</span>`).join("");
 }
 
 const STAGES = ["준비 중","지원 완료","서류 합격","면접","최종 합격","불합격"];
@@ -657,7 +685,7 @@ function tick(id,i){ const it=find(id); it.checks[i].ok=!it.checks[i].ok;
   if(it.checks.length && it.checks.every(c=>c.ok) && !it.done){ it.done=true; toast("체크리스트를 다 끝냈어요 🎉"); spawnNext(it); }
   touch(it); save(); }
 function del(id){ if(confirm("이 일정을 삭제할까요?")){ const it=find(id); it.deleted=true; touch(it); save(); toast("삭제했어요"); } }
-function pick(k){ pickDay = pickDay===k ? null : k; render(); }
+function pick(k){ pickDay = pickDay===k ? null : k; render(); if(pickDay) setTimeout(()=>$("#list").closest(".card").scrollIntoView({behavior:"smooth",block:"start"}),50); }
 
 // 바텀시트
 function openSheet(id){ $("#dim").classList.add("show"); $(id).classList.add("show"); }
@@ -739,6 +767,10 @@ $("#tabs").addEventListener("click", e=>{ if(e.target.dataset.f){ filter=e.targe
 $("#search").addEventListener("input", e=>{ q=e.target.value.trim().toLowerCase(); render(); });
 $("#prevM").onclick = ()=>{ view.setMonth(view.getMonth()-1); renderCal(); };
 $("#nextM").onclick = ()=>{ view.setMonth(view.getMonth()+1); renderCal(); };
+$("#todayM").onclick = ()=>{ view=new Date(); view.setDate(1); renderCal(); };
+// 달력 좌우로 밀어서 달 넘기기
+(()=>{ let x0=null; const el=$("#cal"); el.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});
+  el.addEventListener("touchend",e=>{ if(x0===null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>60){ view.setMonth(view.getMonth()+(dx<0?1:-1)); renderCal(); } }); })();
 $("#exportBtn").onclick = ()=>{
   if(window.AndroidApp){ AndroidApp.saveFile(`내일정_백업_${ymd(new Date())}.json`, JSON.stringify(live().filter(i=>i.source!=="cal"),null,2)); toast("다운로드 폴더에 저장했어요"); return; }
   const a=document.createElement("a");
