@@ -404,7 +404,7 @@ const CFG = "my-schedule-sync-v1";
 const CATS = ["대외활동","근로","개인 약속","공부","장학금","공모전","취업","콘텐츠","기타"];
 const OLD_CAT = {"공모전·지원":"공모전","개인":"개인 약속"};
 function calCat(t){ t=String(t||"");
-  if(/알바|근로|출근|과외|아르바이트/.test(t)) return "근로";
+  if(/알바|근로|출근|과외|아르바이트|GRP/i.test(t)) return "근로";
   if(/실습|시험|토익|수업|강의|개강|과제|스터디/.test(t)) return "공부";
   if(/장학/.test(t)) return "장학금";
   if(/공모전|출품/.test(t)) return "공모전";
@@ -956,7 +956,7 @@ function parseKo(text){
   const all = String(text);
   let cat = "기타", tpl = "";
   if(/공모전|출품|아이디어|논문/.test(all)){ cat="공모전"; tpl="공모전 제출"; }
-  else if(/알바|근로|출근|과외|아르바이트/.test(all)) cat="근로";
+  else if(/알바|근로|출근|과외|아르바이트|GRP/i.test(all)) cat="근로";
   else if(/채용|공채|입사/.test(all)) cat="취업";
   else if(/국가장학|장학금 신청/.test(all)) cat="장학금";
   else if(/면접/.test(all)){ cat="대외활동"; tpl="면접 준비"; }
